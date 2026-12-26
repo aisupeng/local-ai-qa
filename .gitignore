@@ -1,0 +1,40 @@
+# Python 字节码与缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# uv 虚拟环境与缓存
+.venv/
+.uv/
+uv-cache/
+
+# 敏感信息（绝对不要提交）
+.env
+
+# 数据库文件（本地数据，不应随代码走）
+*.db
+*.sqlite3
+qa.db
+
+# Flask 本地实例目录
+instance/
+
+# 日志
+*.log
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 测试与覆盖率
+.pytest_cache/
+.coverage
+htmlcov/

@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本地知识问答</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #172033;
+      --text-soft: #475569;
+      --muted: #64748b;
+      --primary: #0b6bcb;
+      --primary-hover: #0858a8;
+      --primary-soft: #e8f2fc;
+      --primary-border: #c7def5;
+      --success: #167a34;
+      --success-soft: #ecfdf3;
+      --success-border: #abefc6;
+      --danger: #b42318;
+      --danger-soft: #fef3f2;
+      --danger-border: #fecdca;
+      --warning: #8a5a00;
+      --warning-soft: #fff8e6;
+      --warning-border: #f4dfa0;
+      --radius-lg: 18px;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --focus: 0 0 0 4px rgba(11, 107, 203, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      background:
+        radial-gradient(circle at top left, rgba(11, 107, 203, 0.1), transparent 34rem),
+        var(--bg);
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.62; }
+
+    :focus-visible {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    [hidden] { display: none !important; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0b6bcb, #12a0c9);
+      box-shadow: 0 8px 20px rgba(11, 107, 203, 0.22);
+    }
+
+    .brand-mark svg { width: 21px; height: 21px; }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.25;
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      color: var(--text-soft);
+      font-size: 12.5px;
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
+    }
+
+    .page-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 34px;
+    }
+
+    .hero-card {
+      margin-bottom: 22px;
+      padding: 26px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(248, 251, 255, 0.96));
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      margin: 0;
+      color: var(--text);
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-desc {
+      max-width: 760px;
+      margin: 10px 0 20px;
+      color: var(--text-soft);
+    }
+
+    .composer { display: grid; gap: 10px; }
+    .field-label { color: var(--text); font-size: 14px; font-weight: 700; }
+
+    #question {
+      width: 100%;
+      min-height: 108px;
+      padding: 14px 15px;
+      resize: vertical;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.7;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    #question::placeholder { color: #94a3b8; }
+
+    #question:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      color: #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+    }
+
+    .btn {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 15px;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease,
+        color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn svg { width: 17px; height: 17px; }
+
+    .btn-primary {
+      color: #fff;
+      background: var(--primary);
+      box-shadow: 0 8px 18px rgba(11, 107, 203, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      box-shadow: 0 10px 22px rgba(11, 107, 203, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      color: var(--text);
+      background: #fff;
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+    }
+
+    .examples {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .examples-label { color: var(--muted); font-size: 13px; }
+
+    .example-chip {
+      padding: 6px 11px;
+      color: var(--text-soft);
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .example-chip:hover {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .main-column,
+    .side-column {
+      min-width: 0;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .answer-card { overflow: hidden; }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-eyebrow {
+      margin: 0 0 3px;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .card-description {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .answer-content {
+      min-height: 280px;
+      padding: 20px;
+      color: #243044;
+      font-size: 15.5px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .answer-content.is-thinking { color: var(--muted); }
+
+    .empty-state {
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      text-align: center;
+      white-space: normal;
+    }
+
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      margin-bottom: 4px;
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: 18px;
+    }
+
+    .empty-icon svg { width: 26px; height: 26px; }
+    .empty-title { color: var(--text); font-size: 16px; font-weight: 800; }
+    .empty-desc { max-width: 430px; font-size: 14px; line-height: 1.7; }
+
+    #sources:empty { display: none; }
+    .sources { margin: 0; }
+
+    .sources.has-sources {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sources-label {
+      flex: 0 0 auto;
+      padding: 4px 9px;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: 999px;
+    }
+
+    .source-chips {
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .source-chip {
+      max-width: 100%;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      color: var(--text-soft);
+      font-size: 13px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow-wrap: anywhere;
+    }
+
+    .source-chip::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      margin-right: 7px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .sources.is-notice {
+      padding: 12px 14px;
+      color: var(--warning);
+      font-size: 14px;
+      line-height: 1.7;
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius);
+    }
+
+    .answer-content.answer-error {
+      padding: 14px 16px;
+      color: var(--danger);
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius);
+    }
+
+    .answer-content.answer-warning {
+      padding: 14px 16px;
+      color: var(--warning);
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius);
+    }
+
+    .side-card { padding: 20px; }
+    .side-card .card-header { padding: 0 0 14px; border-bottom: 0; }
+    .add-form { display: grid; gap: 12px; }
+    .form-field { display: grid; gap: 6px; }
+    .form-field label { color: var(--text); font-size: 13.5px; font-weight: 700; }
+
+    .form-field input,
+    .form-field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .form-field textarea { min-height: 128px; resize: vertical; line-height: 1.7; }
+
+    .form-field input:focus,
+    .form-field textarea:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    .add-actions { display: grid; gap: 8px; margin-top: 2px; }
+
+    #addStatus {
+      min-height: 20px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    #addStatus.success { color: var(--success); }
+    #addStatus.error { color: var(--danger); }
+
+    .history-panel { padding: 18px 20px 20px; }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .history-count {
+      padding: 3px 9px;
+      color: var(--muted);
+      font-size: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    #historyList {
+      max-height: 430px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    #historyList::-webkit-scrollbar { width: 8px; }
+    #historyList::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    .history-item {
+      padding: 12px 13px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .history-item:hover { background: #fff; border-color: var(--primary-border); }
+
+    .history-question,
+    .history-answer {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .history-question { margin-bottom: 8px; color: var(--text); font-weight: 700; }
+    .history-answer { color: var(--text-soft); font-size: 13.5px; line-height: 1.7; }
+
+    .qa-badge {
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      border-radius: 8px;
+    }
+
+    .q-badge {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+    }
+
+    .a-badge {
+      color: var(--success);
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+    }
+
+    .history-text {
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .page-footer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px 34px;
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 16px; }
+      .local-badge { display: none; }
+      .page-shell { padding: 18px 14px 28px; }
+      .hero-card { padding: 18px; border-radius: 18px; }
+      .composer-bar { flex-direction: column; align-items: stretch; }
+      .composer-bar .btn-primary { width: 100%; }
+      .hint { justify-content: center; }
+      .answer-content { min-height: 220px; padding: 16px; font-size: 15px; }
+      .card-header { padding: 16px 16px 12px; }
+      .side-card, .history-panel { padding: 17px; }
+      .page-footer { padding: 0 14px 28px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+            <path d="M8.5 11h5M11 8.5v5"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">本地知识问答</span>
+          <span class="brand-sub">Local Knowledge QA</span>
+        </div>
+      </div>
+      <div class="local-badge">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="badge-text">本地运行 · 数据不出库</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-card" aria-labelledby="pageTitle">
+      <p class="eyebrow">Knowledge Assistant</p>
+      <h1 class="hero-title" id="pageTitle">先查本地知识库，再让模型组织答案</h1>
+      <p class="hero-desc">输入问题后，页面会先展示命中的知识来源，再流式生成回答。对话历史只保留在当前页面，刷新后会清空。</p>
+
+      <div class="composer">
+        <label class="field-label" for="question">你的问题</label>
+        <textarea id="question" placeholder="输入问题，例如：Vibe Coding 的核心循环是什么？"></textarea>
+
+        <div class="composer-bar">
+          <span class="hint">
+            <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> 快速提问
+          </span>
+          <button id="askButton" class="btn btn-primary" type="button" onclick="ask()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 2 11 13"></path>
+              <path d="M22 2 15 22l-4-9-9-4 20-7z"></path>
+            </svg>
+            <span class="button-label">提问</span>
+          </button>
+        </div>
+
+        <div class="examples" aria-label="示例问题">
+          <span class="examples-label">试试：</span>
+          <button class="example-chip" type="button" data-question="Vibe Coding 的核心循环是什么？">Vibe Coding 核心循环</button>
+          <button class="example-chip" type="button" data-question="uv 为什么要求虚拟环境？">uv 虚拟环境</button>
+          <button class="example-chip" type="button" data-question="Flask 的 /ask 接口应该返回什么？">Flask /ask 接口</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <div class="main-column">
+        <div id="sources" class="sources" aria-live="polite"></div>
+
+        <section class="card answer-card" aria-labelledby="answerTitle">
+          <div class="card-header">
+            <div>
+              <p class="card-eyebrow">Streaming Answer</p>
+              <h2 class="card-title" id="answerTitle">回答结果</h2>
+            </div>
+          </div>
+          <div id="answer" class="answer-content" aria-live="polite">
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                  <path d="M8 10h.01M12 10h.01M16 10h.01"></path>
+                </svg>
+              </div>
+              <div class="empty-title">答案会在这里流式出现</div>
+              <div class="empty-desc">先显示参考来源；如果本地知识库没有命中，也会给出清晰提示，并尝试由模型基于常识回答。</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <section class="card side-card add-panel" aria-labelledby="addPanelTitle">
+          <div class="card-header">
+            <div>
+              <p class="card-eyebrow">Knowledge Base</p>
+              <h2 class="card-title" id="addPanelTitle">新增知识条目</h2>
+              <p class="card-description">保存到当前项目的 SQLite 数据库</p>
+            </div>
+          </div>
+
+          <form id="addForm" class="add-form">
+            <div class="form-field">
+              <label for="addTitle">标题</label>
+              <input id="addTitle" name="title" type="text" required maxlength="200" placeholder="例如：Flask 如何新增知识库条目？">
+            </div>
+
+            <div class="form-field">
+              <label for="addContent">内容</label>
+              <textarea id="addContent" name="content" required placeholder="输入要保存到本地知识库的内容"></textarea>
+            </div>
+
+            <div class="add-actions">
+              <button id="addButton" class="btn btn-secondary" type="submit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                添加到知识库
+              </button>
+              <span id="addStatus" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </section>
+
+        <section id="historyPanel" class="card side-card history-panel" aria-labelledby="historyTitle" hidden>
+          <div class="history-header">
+            <div>
+              <p class="card-eyebrow">This Session</p>
+              <h2 class="card-title" id="historyTitle">本轮对话历史</h2>
+            </div>
+            <span id="historyCount" class="history-count">0 轮</span>
+          </div>
+          <ul id="historyList"></ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="page-footer">
+    回答由 DeepSeek 生成，关键结论请结合上方来源与知识库原文核对。
+  </footer>
+
+  <script>
+    const answerEl = document.getElementById('answer');
+    const sourcesEl = document.getElementById('sources');
+    const askButton = document.getElementById('askButton');
+    const questionInput = document.getElementById('question');
+    const historyPanelEl = document.getElementById('historyPanel');
+    const historyListEl = document.getElementById('historyList');
+    const historyCountEl = document.getElementById('historyCount');
+    const addFormEl = document.getElementById('addForm');
+    const addTitleInput = document.getElementById('addTitle');
+    const addContentInput = document.getElementById('addContent');
+    const addButton = document.getElementById('addButton');
+    const addStatusEl = document.getElementById('addStatus');
+    const conversationHistory = [];
+
+    function setAddStatus(message, type = '') {
+      addStatusEl.textContent = message;
+      addStatusEl.className = type;
+    }
+
+    addFormEl.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const title = addTitleInput.value.trim();
+      const content = addContentInput.value.trim();
+      if (!title || !content) {
+        setAddStatus('标题和内容不能为空', 'error');
+        return;
+      }
+
+      addButton.disabled = true;
+      setAddStatus('保存中...');
+
+      try {
+        const response = await fetch('/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, content })
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(data.error || `新增失败（HTTP ${response.status}）`);
+        }
+
+        setAddStatus(`已新增：${data.item.title}`, 'success');
+        addFormEl.reset();
+        addTitleInput.focus();
+      } catch (error) {
+        setAddStatus(error.message, 'error');
+      } finally {
+        addButton.disabled = false;
+      }
+    });
+
+    function renderHistory() {
+      historyPanelEl.hidden = conversationHistory.length === 0;
+      historyCountEl.textContent = `${conversationHistory.length} 轮`;
+      historyListEl.replaceChildren();
+
+      conversationHistory.forEach((item) => {
+        const listItem = document.createElement('li');
+        listItem.className = 'history-item';
+
+        const questionEl = document.createElement('div');
+        questionEl.className = 'history-question';
+
+        const questionBadgeEl = document.createElement('span');
+        questionBadgeEl.className = 'qa-badge q-badge';
+        questionBadgeEl.textContent = 'Q';
+
+        const questionTextEl = document.createElement('span');
+        questionTextEl.className = 'history-text';
+        questionTextEl.textContent = item.question;
+
+        questionEl.append(questionBadgeEl, questionTextEl);
+
+        const historyAnswerEl = document.createElement('div');
+        historyAnswerEl.className = 'history-answer';
+
+        const answerBadgeEl = document.createElement('span');
+        answerBadgeEl.className = 'qa-badge a-badge';
+        answerBadgeEl.textContent = 'A';
+
+        const answerTextEl = document.createElement('span');
+        answerTextEl.className = 'history-text';
+        answerTextEl.textContent = item.answer;
+
+        historyAnswerEl.append(answerBadgeEl, answerTextEl);
+        listItem.append(questionEl, historyAnswerEl);
+        historyListEl.appendChild(listItem);
+      });
+    }
+
+    function renderSources(sources, notice = '') {
+      sourcesEl.replaceChildren();
+      sourcesEl.classList.remove('has-sources', 'is-notice');
+
+      if (sources.length) {
+        sourcesEl.classList.add('has-sources');
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'sources-label';
+        labelEl.textContent = '参考来源';
+
+        const chipsEl = document.createElement('div');
+        chipsEl.className = 'source-chips';
+
+        sources.forEach((source) => {
+          const chipEl = document.createElement('span');
+          chipEl.className = 'source-chip';
+          chipEl.textContent = source.title || '未命名来源';
+          chipsEl.appendChild(chipEl);
+        });
+
+        sourcesEl.append(labelEl, chipsEl);
+      } else {
+        sourcesEl.classList.add('is-notice');
+        sourcesEl.textContent = notice || '本地知识库中没有找到相关内容。你可以换个关键词，或在页面下方新增知识条目。';
+      }
+    }
+
+    function getFriendlyRequestMessage(error) {
+      const message = (error && error.message) || '';
+      if (/failed to fetch|networkerror|load failed/i.test(message)) {
+        return '无法连接本地服务，请确认 Flask 已启动且地址为 http://127.0.0.1:5000/，然后重试。';
+      }
+      return message || '请求失败，请稍后重试。';
+    }
+
+    function handleSseEvent(rawEvent, state) {
+      let eventName = 'message';
+      const dataLines = [];
+
+      for (const line of rawEvent.split('\n')) {
+        if (line.startsWith('event:')) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).replace(/^ /, ''));
+        }
+      }
+
+      if (!dataLines.length) return;
+      const payload = JSON.parse(dataLines.join('\n'));
+
+      if (eventName === 'sources') {
+        state.sources = payload.sources || [];
+        renderSources(state.sources, payload.notice || '');
+      } else if (eventName === 'delta') {
+        if (!state.started) {
+          state.answer = '';
+          state.started = true;
+          answerEl.className = 'answer-content';
+        }
+        state.answer += payload.content || '';
+        answerEl.textContent = state.answer;
+      } else if (eventName === 'done') {
+        state.completed = true;
+      } else if (eventName === 'error') {
+        throw new Error(payload.error || '流式响应失败');
+      }
+    }
+
+    async function ask() {
+      if (askButton.disabled) return;
+
+      const question = questionInput.value.trim();
+      if (!question) {
+        sourcesEl.replaceChildren();
+        sourcesEl.className = 'sources';
+        answerEl.style.display = 'block';
+        answerEl.className = 'answer-content answer-warning';
+        answerEl.textContent = '请先输入问题，再点击“提问”。';
+        questionInput.focus();
+        return;
+      }
+
+      askButton.disabled = true;
+      const askButtonLabel = askButton.querySelector('.button-label');
+      if (askButtonLabel) askButtonLabel.textContent = '思考中...';
+
+      answerEl.style.display = 'block';
+      answerEl.className = 'answer-content is-thinking';
+      answerEl.textContent = '正在检索本地知识并生成回答…';
+      sourcesEl.replaceChildren();
+      sourcesEl.className = 'sources';
+
+      const state = { answer: '', sources: [], started: false, completed: false };
+      let buffer = '';
+
+      try {
+        const res = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, history: conversationHistory })
+        });
+
+        if (!res.ok || !res.body) {
+          let message = `请求失败（HTTP ${res.status}）`;
+          try {
+            const errorData = await res.json();
+            if (errorData.error) message = errorData.error;
+          } catch (_) {}
+          throw new Error(message);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          buffer = buffer.replace(/\r\n/g, '\n');
+
+          let separatorIndex;
+          while ((separatorIndex = buffer.indexOf('\n\n')) !== -1) {
+            const rawEvent = buffer.slice(0, separatorIndex);
+            buffer = buffer.slice(separatorIndex + 2);
+            handleSseEvent(rawEvent, state);
+          }
+        }
+
+        buffer += decoder.decode();
+        buffer = buffer.replace(/\r\n/g, '\n');
+        if (buffer.trim()) handleSseEvent(buffer, state);
+
+        if (!state.started) {
+          answerEl.className = 'answer-content answer-warning';
+          answerEl.textContent = '（模型未返回内容）';
+        }
+
+        if (state.completed && state.answer.trim()) {
+          conversationHistory.push({ question, answer: state.answer });
+          renderHistory();
+        }
+      } catch (error) {
+        const message = getFriendlyRequestMessage(error);
+        answerEl.className = state.answer ? 'answer-content' : 'answer-content answer-error';
+        answerEl.textContent = state.answer
+          ? state.answer + `\n\n${message}`
+          : message;
+      } finally {
+        askButton.disabled = false;
+        if (askButtonLabel) askButtonLabel.textContent = '提问';
+      }
+    }
+
+    questionInput.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        ask();
+      }
+    });
+
+    document.querySelectorAll('.example-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (askButton.disabled) return;
+        questionInput.value = chip.dataset.question || '';
+        questionInput.focus();
+        ask();
+      });
+    });
+  </script>
+</body>
+</html>
