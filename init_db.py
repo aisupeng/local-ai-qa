@@ -1,5 +1,8 @@
 # init_db.py
-"""从本地 Markdown 文件夹扫描 .md 文件并导入知识条目到 qa.db。
+"""从本地 Markdown 文件夹扫描 .md 文件并导入知识条目到数据库。
+
+配置了 TURSO_DATABASE_URL 和 TURSO_AUTH_TOKEN 时写入 Turso 远程数据库，
+否则写入项目根目录下的本地 qa.db。
 
 用法：
 
@@ -28,7 +31,17 @@ import re
 import sqlite3
 import sys
 
-DB_PATH = "qa.db"
+import turso_serverless as turso
+from dotenv import load_dotenv
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+TURSO_URL = os.getenv("TURSO_DATABASE_URL", "").strip()
+TURSO_TOKEN = os.getenv("TURSO_AUTH_TOKEN", "").strip()
+USE_TURSO = bool(TURSO_URL and TURSO_TOKEN)
+
+DB_PATH = os.path.join(BASE_DIR, "qa.db")
 DEFAULT_MD_FOLDER = "md_docs"
 MAX_CHUNK_CHARS = 500
 
@@ -161,8 +174,12 @@ def collect_entries(folder):
 
 
 def connect_database(db_path=DB_PATH):
-    """连接 SQLite 并确保 knowledge 表存在（表结构与原项目保持一致）。"""
-    conn = sqlite3.connect(db_path)
+    """连接 Turso 远程库或本地 SQLite，并确保 knowledge 表存在。"""
+    if USE_TURSO:
+        conn = turso.connect(TURSO_URL, auth_token=TURSO_TOKEN)
+    else:
+        conn = sqlite3.connect(db_path)
+
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS knowledge (
@@ -238,7 +255,10 @@ def main(argv=None):
     else:
         print("提示：该文件夹（含子文件夹）中没有找到 .md 文件。")
 
-    print(f"数据库已更新：{os.path.abspath(DB_PATH)}")
+    if USE_TURSO:
+        print(f"数据库已更新：Turso 远程数据库（{TURSO_URL}）")
+    else:
+        print(f"数据库已更新：本地 SQLite（{DB_PATH}）")
     return 0
 
 

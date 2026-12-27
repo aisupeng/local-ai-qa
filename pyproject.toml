@@ -10,6 +10,7 @@ dependencies = [
     "gunicorn>=27.0.1",
     "openai>=3.76.1",
     "python-dotenv>=1.2.5",
+    "turso-serverless>=0.1.0",
 ]
 
 [project.scripts]

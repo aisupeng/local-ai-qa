@@ -7,8 +7,11 @@ from flask import Flask, request, jsonify, render_template, Response
 from flask_cors import CORS
 from openai import OpenAI, APITimeoutError
 from dotenv import load_dotenv
+import turso_serverless as turso
 
-load_dotenv()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+DB_PATH = os.path.join(BASE_DIR, "qa.db")
 
 app = Flask(__name__)
 CORS(app)  # 本地前端跨域访问需要[reference:3]
@@ -28,6 +31,32 @@ NO_KNOWLEDGE_RESULT_MESSAGE = (
 
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
 client = None
+
+
+TURSO_URL = os.getenv("TURSO_DATABASE_URL", "").strip()
+TURSO_TOKEN = os.getenv("TURSO_AUTH_TOKEN", "").strip()
+USE_TURSO = bool(TURSO_URL and TURSO_TOKEN)
+
+
+def get_db_connection():
+    """配置了 Turso 就连接远程持久化数据库，否则回退本地 SQLite。"""
+    if USE_TURSO:
+        conn = turso.connect(TURSO_URL, auth_token=TURSO_TOKEN)
+        conn.row_factory = turso.Row
+        return conn
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def row_to_dict(row):
+    """同时兼容 sqlite3.Row 与 turso_serverless.Row。"""
+    if row is None:
+        return None
+    if isinstance(row, dict):
+        return row
+    return {key: row[key] for key in row.keys()}
 
 
 def get_deepseek_client():
@@ -63,49 +92,76 @@ def search_knowledge(query, top_k=3):
     if not terms:
         return []
 
-    conn = sqlite3.connect("qa.db")
-    conn.row_factory = sqlite3.Row
-    knowledge_rows = conn.execute(
-        "SELECT id, title, content FROM knowledge"
-    ).fetchall()
-    conn.execute(
-        "CREATE VIRTUAL TABLE temp.knowledge_fts USING fts5(title, content)"
-    )
-    for row in knowledge_rows:
-        fts_title = " ".join(row["title"] or "")
-        fts_content = " ".join(row["content"] or "")
-        conn.execute(
-            "INSERT INTO temp.knowledge_fts(rowid, title, content) VALUES (?, ?, ?)",
-            (row["id"], fts_title, fts_content),
+    # Turso 的 SQL over HTTP 接口不允许 CREATE VIRTUAL TABLE，因此先从
+    # Turso/本地主库取出全部知识，再在进程内内存 SQLite 中构建临时 FTS。
+    source_conn = get_db_connection()
+    try:
+        knowledge_rows = source_conn.execute(
+            "SELECT id, title, content FROM knowledge"
+        ).fetchall()
+    finally:
+        source_conn.close()
+
+    if not knowledge_rows:
+        return []
+
+    fts_conn = sqlite3.connect(":memory:")
+    fts_conn.row_factory = sqlite3.Row
+    try:
+        fts_conn.execute(
+            "CREATE TABLE knowledge ("
+            "id INTEGER PRIMARY KEY, title TEXT, content TEXT)"
+        )
+        fts_conn.executemany(
+            "INSERT INTO knowledge (id, title, content) VALUES (?, ?, ?)",
+            [
+                (row["id"], row["title"], row["content"])
+                for row in knowledge_rows
+            ],
+        )
+        fts_conn.execute(
+            "CREATE VIRTUAL TABLE knowledge_fts USING fts5(title, content)"
+        )
+        fts_conn.executemany(
+            "INSERT INTO knowledge_fts(rowid, title, content) VALUES (?, ?, ?)",
+            [
+                (
+                    row["id"],
+                    " ".join(row["title"] or ""),
+                    " ".join(row["content"] or ""),
+                )
+                for row in knowledge_rows
+            ],
         )
 
-    fts_phrases = [
-        '"' + " ".join(term.replace('"', " ")) + '"'
-        for term in terms
-    ]
-    match_query = " OR ".join(fts_phrases)
-    haystack = (
-        "lower(COALESCE(k.title, '') || char(10) || "
-        "COALESCE(k.content, ''))"
-    )
-    hit_count_expression = " + ".join(
-        f"CASE WHEN instr({haystack}, ?) > 0 THEN 1 ELSE 0 END"
-        for _ in terms
-    )
+        fts_phrases = [
+            '"' + " ".join(term.replace('"', " ")) + '"'
+            for term in terms
+        ]
+        match_query = " OR ".join(fts_phrases)
+        haystack = (
+            "lower(COALESCE(k.title, '') || char(10) || "
+            "COALESCE(k.content, ''))"
+        )
+        hit_count_expression = " + ".join(
+            f"CASE WHEN instr({haystack}, ?) > 0 THEN 1 ELSE 0 END"
+            for _ in terms
+        )
 
-    rows = conn.execute(
-        f"""
-        SELECT k.title, k.content
-        FROM knowledge_fts
-        JOIN knowledge AS k ON k.id = knowledge_fts.rowid
-        WHERE knowledge_fts MATCH ?
-        ORDER BY ({hit_count_expression}) DESC, knowledge_fts.rank
-        LIMIT ?
-        """,
-        (match_query, *terms, top_k),
-    ).fetchall()
-    conn.close()
-    return [dict(row) for row in rows]
+        rows = fts_conn.execute(
+            f"""
+            SELECT k.title, k.content
+            FROM knowledge_fts
+            JOIN knowledge AS k ON k.id = knowledge_fts.rowid
+            WHERE knowledge_fts MATCH ?
+            ORDER BY ({hit_count_expression}) DESC, knowledge_fts.rank
+            LIMIT ?
+            """,
+            (match_query, *terms, top_k),
+        ).fetchall()
+        return [row_to_dict(row) for row in rows]
+    finally:
+        fts_conn.close()
 
 @app.route("/")
 def index():
@@ -122,8 +178,7 @@ def add_knowledge():
     if not title or not content:
         return jsonify({"error": "标题和内容不能为空"}), 400
 
-    conn = sqlite3.connect("qa.db")
-    conn.row_factory = sqlite3.Row
+    conn = get_db_connection()
     try:
         cursor = conn.execute(
             "INSERT INTO knowledge (title, content) VALUES (?, ?)",
@@ -134,10 +189,11 @@ def add_knowledge():
             "SELECT id, title, content FROM knowledge WHERE id = ?",
             (cursor.lastrowid,),
         ).fetchone()
+        item = row_to_dict(item)
     finally:
         conn.close()
 
-    return jsonify({"message": "新增成功", "item": dict(item)}), 201
+    return jsonify({"message": "新增成功", "item": item}), 201
 
 @app.route("/ask", methods=["POST"])
 def ask():
